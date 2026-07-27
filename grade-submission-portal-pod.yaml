@@ -1,22 +1,57 @@
+# Which version of the Kubernetes API to use for this object.
+# Core objects such as Pod live in the "v1" (core/legacy) API group, so no group prefix is needed.
 apiVersion: v1
+# The type of object being created. A Pod is the smallest deployable unit in Kubernetes:
+# one or more containers that share the same network namespace (same IP + port space) and storage volumes.
 kind: Pod
+# Data that identifies this object, but does not describe its desired behaviour.
 metadata:
+  # Unique name of the Pod inside its namespace. Used by `kubectl get pod grade-submission-portal`,
+  # and it becomes the Pod's hostname inside the cluster.
   name: grade-submission-portal
+  # Arbitrary key/value pairs used to organise and select objects.
+  # Selectors (Services, Deployments, ReplicaSets) match on these labels to find this Pod.
   labels:
+    # Recommended Kubernetes label: the name of the application itself.
     app.kubernetes.io/name: grade-submission-portal
+    # Recommended Kubernetes label: the role this piece plays in the overall architecture
+    # (here it is the user-facing front-end, as opposed to an api/database component).
     app.kubernetes.io/component: front-end
+    # Recommended Kubernetes label: a unique name for *this* deployed instance of the app,
+    # which lets you run several copies (e.g. dev/staging) of the same `name` side by side.
     app.kubernetes.io/instance: grade-submission-portal
+# The desired state of the Pod — what you want Kubernetes to run.
 spec:
+  # The list of application containers to run in this Pod. They all start together and share the Pod's
+  # network and lifetime; if this list has more than one entry they are "sidecars" of each other.
   containers:
+    # Name of the container inside the Pod. Must be unique within the Pod and is used to target it,
+    # e.g. `kubectl logs grade-submission-portal -c grade-submission-portal`.
     - name: grade-submission-portal
+      # Container image to pull and run. With no tag specified, Kubernetes defaults to `:latest`,
+      # which also makes the default imagePullPolicy `Always`. Pinning an explicit tag/digest is safer
+      # because `latest` can silently change between restarts.
       image: rslim087/kubernetes-course-grade-submission-portal
+      # CPU/memory budget for this container. Used both by the scheduler (requests) and by the
+      # kubelet/cgroups at runtime (limits).
       resources:
+        # Hard ceiling the container may not exceed while running.
+        # Exceeding the memory limit gets the container OOMKilled (and restarted);
+        # exceeding the CPU limit does not kill it, the process is just throttled.
         limits:
+          # 128 mebibytes (128 * 1024 * 1024 bytes) of RAM at most.
           memory: "128Mi"
+          # 500 millicores = half of one CPU core at most.
           cpu: "500m"
-        # minium resources required for the container to run, use this to decide which node to schedule the pod on, if the node does not have enough resources, the pod will not be scheduled
+        # Minimum resources reserved for the container. The scheduler uses these values to pick a node:
+        # if no node has this much allocatable capacity left, the Pod stays Pending and is never scheduled.
         requests:
+          # Guarantee 64 mebibytes of RAM for this container.
           memory: "64Mi"
+          # Guarantee 250 millicores = a quarter of one CPU core.
           cpu: "250m"
+      # Ports the container listens on. This block is purely informational/documentation for humans and
+      # tools — it does not open or firewall anything; the process is reachable on its port regardless.
       ports:
+        # The app inside the container serves HTTP on port 8080 of the Pod's IP address.
         - containerPort: 8080
