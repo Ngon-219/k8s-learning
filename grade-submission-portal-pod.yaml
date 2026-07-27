@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: grade-submission-portal
+  labels:
+    app.kubernetes.io/name: grade-submission-portal
+    app.kubernetes.io/component: front-end
+    app.kubernetes.io/instance: grade-submission-portal
+spec:
+  containers:
+    - name: grade-submission-portal
+      image: rslim087/kubernetes-course-grade-submission-portal
+      resources:
+        limits:
+          memory: "128Mi"
+          cpu: "500m"
+        # minium resources required for the container to run, use this to decide which node to schedule the pod on, if the node does not have enough resources, the pod will not be scheduled
+        requests:
+          memory: "64Mi"
+          cpu: "250m"
+      ports:
+        - containerPort: 8080
